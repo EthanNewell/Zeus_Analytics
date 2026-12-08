@@ -1,4 +1,4 @@
-"""Static read-only demo of the app for GitHub Pages.
+"""Static browser-local demo of the app for GitHub Pages.
 
 Crawls every page reachable from the overview as a signed-in head of department and writes
 them as plain files under OUTDIR, links rewritten for the site prefix (e.g. /repo-name/).
@@ -58,7 +58,14 @@ document.addEventListener("submit", (event) => {
 </script>
 """
 READER = "демо-просмотр"
-READER_PERMISSIONS = ("view_case", "view_evidence", "view_review", "export_cases")
+READER_PERMISSIONS = (
+    "view_case",
+    "view_evidence",
+    "view_review",
+    "export_cases",
+    "import_cases",
+    "add_review",
+)
 ROW_RE = re.compile(r'<tr class="row">.*?</tr>', re.S)
 CASE_ID_RE = re.compile(r"/cases/([0-9a-f-]{36})/")
 
@@ -73,6 +80,13 @@ FILTER_SCRIPT = """
   const tabs = [...document.querySelectorAll("nav.tabs a[data-attention]")];
   if (!form || !body) return;
   const state = Object.fromEntries(new URLSearchParams(location.search));
+  const local = window.zeusDemoReviews ? window.zeusDemoReviews() : (() => { try { return JSON.parse(localStorage.getItem('zeus-pages-reviews-v4') || '{}'); } catch { return {}; } })();
+  for (const [id, review] of Object.entries(local)) {
+    for (const [value, ids] of Object.entries(data.sets.review || {})) {
+      data.sets.review[value] = ids.filter(x => x !== id);
+      if (value === review.outcome) data.sets.review[value].push(id);
+    }
+  }
   const hidden = form.querySelector('input[name="attention"]');
   if (hidden && !state.attention) state.attention = hidden.value;
   function apply(push) {
@@ -85,6 +99,7 @@ FILTER_SCRIPT = """
     if (q) ids = ids.filter((id) => data.text[id].includes(q));
     body.innerHTML = ids.length ? ids.map((id) => data.rows[id]).join("")
       : '<tr><td colspan="6" class="empty">Ничего не найдено. Измените фильтры.</td></tr>';
+    window.dispatchEvent(new Event("zeus-demo-rows"));
     if (found) found.textContent = "Найдено: " + ids.length;
     if (pager) pager.hidden = true;
     tabs.forEach((a) => {
@@ -140,7 +155,7 @@ def mask(text):
 
 
 class Command(BaseCommand):
-    help = "Export a static read-only demo (for GitHub Pages) from a copy of the database."
+    help = "Export a static browser-local demo (for GitHub Pages) from a copy of the database."
 
     def add_arguments(self, parser):
         parser.add_argument("outdir")
@@ -182,7 +197,7 @@ class Command(BaseCommand):
 
     @staticmethod
     def reader():
-        """Read-only user of the database copy: views everything, writes nothing."""
+        """Render demo controls using a user of the database copy."""
         user, _ = get_user_model().objects.get_or_create(username=READER)
         # the copy is shown as the demonstration account of the sign-in page
         user.first_name, user.last_name = GUEST["name"]
@@ -353,7 +368,28 @@ class Command(BaseCommand):
                 html,
             )
             html = ATTR_RE.sub(rewrite, html)
-            html = POST_FORM_RE.sub("", html)
+
+            def demo_form(match):
+                form = match.group(0)
+                if (
+                    any(
+                        marker in form.split(">", 1)[0]
+                        for marker in (
+                            'class="g-decide"',
+                            'class="obj-form"',
+                            "data-notifications-read",
+                        )
+                    )
+                    or 'name="registry"' in form
+                    or 'class="pg-form"' in form
+                ):
+                    return re.sub(r'method="post"', 'method="post" data-demo-form', form, count=1)
+                return ""
+
+            html = POST_FORM_RE.sub(demo_form, html)
+            html = html.replace(
+                "</body>", f'<script src="{prefix}static/js/pages-demo.js"></script></body>', 1
+            )
             html = re.sub(r'<script id="registry-live-export">.*?</script>', "", html, flags=re.S)
             if url == "/accounts/login/":
                 html = html.replace("</body>", LOGIN_SCRIPT % prefix + "</body>", 1)
