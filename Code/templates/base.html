@@ -25,13 +25,13 @@
         <a class="nav-item" href="{% url 'dashboard:analytics' %}" {% if name == 'analytics' or name == 'officials' or name == 'sources' or name == 'methodology' %}aria-current="page"{% endif %}>Аналитика</a>
         <a class="nav-item" href="{% url 'dashboard:history' %}" {% if name == 'history' or ns == 'imports' %}aria-current="page"{% endif %}>История изменений</a>
         <div class="pop-wrap">
-          <button class="nav-item nav-bell" type="button" data-pop aria-expanded="false" aria-label="Уведомления"><svg class="icon"><use href="#i-bell"/></svg>{% if notifications %}<span class="badge">{{ notifications|length }}</span>{% endif %}</button>
+          <button class="nav-item nav-bell" type="button" data-pop aria-expanded="false" aria-label="Уведомления"><svg class="icon"><use href="#i-bell"/></svg>{% if unread_notifications %}<span class="badge" data-unread-count>{{ unread_notifications }}</span>{% endif %}</button>
           <div class="notif" data-pop-panel>
-            <div class="notif-head"><span>Уведомления</span><svg class="icon" aria-hidden="true"><use href="#i-check2"/></svg></div>
+            <div class="notif-head"><span>Уведомления</span><form method="post" action="{% url 'dashboard:notifications_read' %}" data-notifications-read>{% csrf_token %}<button type="submit" class="notif-read" aria-label="Отметить все как прочитанные" title="Отметить все как прочитанные"><svg class="icon" aria-hidden="true"><use href="#i-check2"/></svg></button></form></div>
             <div class="notif-list">
               <span class="soft t-label">Последние события</span>
               {% for event in notifications %}
-              <a class="notif-item" href="{{ event.url }}">
+              <a class="notif-item" href="{{ event.url }}"{% if event.unread %} data-unread{% endif %}>
                 <span class="notif-dot {{ event.tone }}" aria-hidden="true"><svg class="icon"><use href="#i-{{ event.kind }}"/></svg></span>
                 <span class="break"><span class="t-compact">{{ event.title }}</span><span class="soft t-label notif-text">{{ event.text }}</span><br><span class="t-period">{{ event.when|date:"d.m.Y H:i" }}</span></span>
               </a>

@@ -17,9 +17,13 @@ def upload(request):
     if request.method == "POST":
         if request.POST.get("registry") == "1":
             files = request.FILES.getlist("file")
+            comment = request.POST.get("comment", "").strip()
+            if len(comment) > 2000:
+                messages.error(request, "Комментарий не должен превышать 2000 символов.")
+                return redirect("dashboard:case_list")
             accepted = 0
             for uploaded in files:
-                result = import_table(actor=request.user, uploaded_file=uploaded)
+                result = import_table(actor=request.user, uploaded_file=uploaded, comment=comment)
                 if result.errors:
                     for error in result.errors:
                         messages.error(request, f"{uploaded.name}: {error.message}")

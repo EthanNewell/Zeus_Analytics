@@ -4,6 +4,7 @@ from collections import Counter
 from itertools import groupby
 
 from django.contrib import messages
+from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import permission_required
 from django.core.paginator import Paginator
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse
@@ -36,6 +37,15 @@ from cases.sources import sources_with_usage
 from imports.models import ImportBatch
 
 from .forms import ReviewForm
+
+
+@permission_required("cases.view_case", raise_exception=True)
+@require_POST
+def notifications_read(request):
+    now = timezone.now()
+    get_user_model().objects.filter(pk=request.user.pk).update(notifications_read_at=now)
+    return JsonResponse({"ok": True})
+
 
 STATUS_LABELS = {
     RuleStatus.TRIGGERED: "Сработал",

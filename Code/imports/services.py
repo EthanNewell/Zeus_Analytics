@@ -52,7 +52,7 @@ class ParsedTable:
     errors: list
 
 
-def import_table(*, actor, uploaded_file):
+def import_table(*, actor, uploaded_file, comment=""):
     if not actor.is_active or not actor.has_perms(["cases.view_case", "cases.import_cases"]):
         raise PermissionDenied
     if uploaded_file is None:
@@ -76,7 +76,7 @@ def import_table(*, actor, uploaded_file):
         return _failed("file", "unreadable", str(error))
     if table.errors:
         return ImportResult(batch_id=None, errors=tuple(table.errors))
-    return _save(actor, name, content, file_format, table)
+    return _save(actor, name, content, file_format, table, comment)
 
 
 class UnreadableFile(Exception):
@@ -341,7 +341,7 @@ def _row_number(row):
 
 
 @transaction.atomic
-def _save(actor, name, content, file_format, table):
+def _save(actor, name, content, file_format, table, comment=""):
     indicator = table.indicator
     real = sum(
         1
@@ -363,6 +363,7 @@ def _save(actor, name, content, file_format, table):
         indicator=indicator.code,
         sheet=table.sheet[:100],
         uploaded_by=actor,
+        upload_comment=comment.strip()[:2000],
         rows_total=len(table.rows),
         real_cells=real,
         synthetic_cells=synthetic,

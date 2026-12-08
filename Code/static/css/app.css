@@ -378,3 +378,9 @@ a.row-item:hover { background: var(--control); }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
 
 /* ------------------------------------------------------------------ sign-in (Figma «Вход · Компьютер / Телефон») */
+
+.notif-read { border: 0; background: transparent; color: inherit; cursor: pointer; padding: 0; display: flex; }
+.notif-read .icon { width: 28px; height: 28px; }
+.notif-item { position: relative; }
+.notif-item[data-unread]::after { content: ""; position: absolute; right: 0; top: 16px; width: 8px; height: 8px; border-radius: 50%; background: #1676d6; }
+.notif-item[data-unread] .break { padding-right: 14px; }

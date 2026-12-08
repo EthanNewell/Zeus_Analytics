@@ -244,6 +244,8 @@ def recent_events(limit=None):
                 "tone": "info",
                 "title": f"Загружена таблица {batch.indicator_display}",
                 "text": f"{batch.file_name}: строк {batch.rows_total}, новых {batch.rows_created}, обновлено {batch.rows_updated}",
+                "history_comment": batch.upload_comment,
+                "history_author": batch.uploaded_by.username,
                 "when": batch.created_at,
                 "url": reverse("imports:batch", args=[batch.id]),
             }

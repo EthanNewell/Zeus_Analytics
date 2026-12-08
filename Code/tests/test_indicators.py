@@ -375,6 +375,40 @@ class ImportTests(TestCase):
             actor=actor or self.controller, uploaded_file=SimpleUploadedFile(name, content)
         )
 
+    def test_registry_upload_comment_is_only_in_history(self):
+        self.client.force_login(self.controller)
+        content = i1_csv([("61:02:0600010:2843", "22.05.2025", "17.02.2026")])
+        response = self.client.post(
+            reverse("imports:upload"),
+            {
+                "registry": "1",
+                "file": SimpleUploadedFile("I1.csv", content),
+                "comment": "Уточнение к загрузке",
+            },
+        )
+        self.assertRedirects(response, reverse("dashboard:case_list"))
+        batch = ImportBatch.objects.get()
+        self.assertEqual(batch.upload_comment, "Уточнение к загрузке")
+        self.assertContains(self.client.get(reverse("dashboard:history")), batch.upload_comment)
+        self.assertNotContains(self.client.get(reverse("dashboard:overview")), batch.upload_comment)
+        self.assertNotContains(
+            self.client.get(reverse("dashboard:search_index")), batch.upload_comment
+        )
+
+    def test_notifications_read_is_per_user(self):
+        content = i1_csv([("61:02:0600010:2843", "22.05.2025", "17.02.2026")])
+        self.assertFalse(self.upload("I1.csv", content).errors)
+        self.client.force_login(self.controller)
+        url = reverse("dashboard:notifications_read")
+        self.assertEqual(self.client.get(url).status_code, 405)
+        self.assertContains(self.client.get(reverse("dashboard:overview")), "data-unread-count")
+        self.assertEqual(self.client.post(url).json(), {"ok": True})
+        self.assertNotContains(self.client.get(reverse("dashboard:overview")), "data-unread-count")
+        self.specialist.refresh_from_db()
+        self.assertIsNone(self.specialist.notifications_read_at)
+        self.assertFalse(self.upload("I1.csv", content).errors)
+        self.assertContains(self.client.get(reverse("dashboard:overview")), "data-unread-count")
+
     def test_real_torgi_lots_are_real_and_single_bidder_triggers(self):
         from pathlib import Path
 

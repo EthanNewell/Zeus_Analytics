@@ -7,6 +7,7 @@ app_name = "dashboard"
 urlpatterns = [
     path("", views.overview, name="overview"),
     path("analytics/", views.analytics, name="analytics"),
+    path("notifications/read/", views.notifications_read, name="notifications_read"),
     path("history/", views.history, name="history"),
     path("search.json", views.search_index, name="search_index"),
     path("cases/", views.cases, name="case_list"),

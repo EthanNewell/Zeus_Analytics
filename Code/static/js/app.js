@@ -148,3 +148,22 @@
     else if (event.key === "Enter" && links[active]) { event.preventDefault(); location.href = links[active].href; }
   });
 })();
+
+// Mark the current user's notification feed as read only after server confirmation.
+(() => {
+  const form = document.querySelector('[data-notifications-read]');
+  if (!form) return;
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const button = form.querySelector('button');
+    button.disabled = true;
+    try {
+      const response = await fetch(form.action, {method: 'POST', body: new FormData(form), credentials: 'same-origin'});
+      if (!response.ok || !(await response.json()).ok) throw new Error('read');
+      document.querySelectorAll('[data-unread]').forEach(item => item.removeAttribute('data-unread'));
+      document.querySelector('[data-unread-count]')?.remove();
+    } catch {
+      alert('Не удалось отметить уведомления. Попробуйте ещё раз.');
+    } finally { button.disabled = false; }
+  });
+})();

@@ -17,18 +17,18 @@
     <div class="pg-split">
       <div class="pg-side">
         <div class="pg-step-head"><span class="pg-n">1</span><span class="t-mono">Этап 1</span></div>
-        <h2 class="t-head" id="step-1-h">Загрузка таблиц исследования</h2>
-        <p class="pg-lead">Сотрудник с правом загрузки добавляет таблицы индикаторов в разделе «История изменений». Одна таблица — один индикатор.</p>
-        {% if perms.cases.import_cases %}<div class="actions"><a class="btn btn-ghost" href="{% url 'imports:upload' %}"><svg class="icon" style="width:18px;height:18px"><use href="#i-upload"/></svg>Загрузить таблицу</a></div>{% endif %}
+        <h2 class="t-head" id="step-1-h">Загрузка данных</h2>
+        <p class="pg-lead">Откройте раздел «Объекты» и нажмите «Загрузить документ». Выберите один или несколько файлов, при необходимости добавьте комментарий и нажмите «загрузить». Сервис добавит или обновит записи и запустит анализ, если у вас есть соответствующее право. Комментарий останется в истории изменений.</p>
+        {% if perms.cases.import_cases %}<div class="actions"><a class="btn btn-ghost" href="{% url 'dashboard:case_list' %}"><svg class="icon" style="width:18px;height:18px"><use href="#i-upload"/></svg>Перейти к объектам</a></div>{% endif %}
       </div>
       <div class="pg-main">
         <div class="pg-part">
           <h3 class="t-mono">Что проверяется при загрузке</h3>
           <ul class="pg-list">
-            <li>Формат: .xlsx или .csv (UTF-8 или cp1251), до 2 МиБ и 500 строк.</li>
-            <li>Тип таблицы определяется по заголовкам: совпасть должны не меньше 80 % колонок одного из семи индикаторов.</li>
+            <li>Форматы: XLSX, XLS и CSV (UTF-8 или cp1251). По умолчанию — до 2 МиБ и 500 строк на файл.</li>
+            <li>Сервис определяет индикатор по заголовкам: должны совпасть не менее 80 % колонок одного из семи шаблонов.</li>
             <li>Даты, числа, координаты контура и полигоны зон проверяются в каждой строке.</li>
-            <li>При любой ошибке файл не сохраняется. Сервис показывает строку, поле и причину.</li>
+            <li>Если в файле есть ошибка, его записи не импортируются. Сервис сообщает причину.</li>
             <li>Повторная загрузка обновляет записи без дублей. Объект находится по кадастровому номеру, поэтому записи разных таблиц об одном участке попадают в одну карточку.</li>
           </ul>
         </div>
@@ -37,7 +37,7 @@
           <ul class="pg-legend">
             <li><span class="pg-sw real" aria-hidden="true"></span><span><b>Реальное.</b> Ячейка с жёлтой заливкой: автор исследования взял значение из опубликованных документов и реестров.</span></li>
             <li><span class="pg-sw synth" aria-hidden="true"></span><span><b>Синтетическое.</b> Остальные заполненные ячейки таблицы Excel.</span></li>
-            <li><span class="pg-sw calc" aria-hidden="true"></span><span><b>Расчёт.</b> Ячейка с формулой. Правило такие ячейки не читает и считает значение заново.</span></li>
+            <li><span class="pg-sw calc" aria-hidden="true"></span><span><b>Расчёт.</b> В XLSX формулы распознаются, а правила рассчитывают значения заново. В XLS используются сохранённые значения: формулы не распознаются.</span></li>
             <li><span class="pg-sw unknown" aria-hidden="true"></span><span><b>Уточнить.</b> Таблица CSV: заливки в ней нет, происхождение не определить.</span></li>
             <li><span class="pg-sw missing" aria-hidden="true"></span><span><b>Нет данных.</b> Пустая ячейка или слова «нет данных», «нет даты». Прочерк «—» означает, что события не было.</span></li>
           </ul>
@@ -52,7 +52,7 @@
       <div class="pg-side">
         <div class="pg-step-head"><span class="pg-n">2</span><span class="t-mono">Этап 2</span></div>
         <h2 class="t-head" id="step-2-h">Проверка правилами</h2>
-        <p class="pg-lead">Каждый индикатор — отдельное правило с версией. Правило читает исходные факты записи. Значения, которые в таблице заданы формулой, оно считает заново.</p>
+        <p class="pg-lead">Сервис проверяет данные по семи индикаторам. Каждый ищет конкретный признак риска и объясняет результат. Правила имеют версии, а расчёты выполняются по исходным данным.</p>
         {% if perms.cases.run_analysis %}<div class="actions"><form method="post" action="{% url 'analysis:run' %}">{% csrf_token %}<input type="hidden" name="next" value="{% url 'dashboard:analytics' %}"><button class="btn" type="submit">Запустить анализ</button></form></div>{% endif %}
       </div>
       <div class="pg-main">
@@ -88,7 +88,7 @@
       <div class="pg-side">
         <div class="pg-step-head"><span class="pg-n">3</span><span class="t-mono">Этап 3</span></div>
         <h2 class="t-head" id="step-3-h">Риск объекта</h2>
-        <p class="pg-lead">Риск объекта — наибольший вес среди сработавших индикаторов. Вес каждого индикатора взят из таблицы исследования «Индикаторы и источники данных Р1 и Р2». Риск задаёт порядок проверки; вероятность коррупции сервис не считает.</p>
+        <p class="pg-lead">Приоритет проверки определяется самым значимым из сработавших индикаторов. Вес каждого индикатора взят из таблицы исследования «Индикаторы и источники данных Р1 и Р2». Риск задаёт порядок проверки; вероятность коррупции сервис не считает.</p>
       </div>
       <div class="pg-main">
         <div class="pg-part">
@@ -118,7 +118,7 @@
       <div class="pg-side">
         <div class="pg-step-head"><span class="pg-n">4</span><span class="t-mono">Этап 4</span></div>
         <h2 class="t-head" id="step-4-h">Решение сотрудника</h2>
-        <p class="pg-lead">Сотрудник открывает карточку объекта, проверяет основания и документы и записывает решение с обоснованием. Решение принимает сотрудник.</p>
+        <p class="pg-lead">Откройте карточку объекта, изучите сигналы и документы, выберите решение и при необходимости оставьте комментарий. Итоговое решение принимает сотрудник, а не система.</p>
         <div class="actions"><a class="btn btn-ghost" href="{% url 'dashboard:case_list' %}">Открыть реестр <svg class="icon" style="width:18px;height:18px"><use href="#i-arrow"/></svg></a></div>
       </div>
       <div class="pg-main">
@@ -140,7 +140,7 @@
       <div class="pg-side">
         <div class="pg-step-head"><span class="pg-n">5</span><span class="t-mono">Этап 5</span></div>
         <h2 class="t-head" id="step-5-h">Выгрузка результатов</h2>
-        <p class="pg-lead">Реестр выгружается в файл CSV с теми фильтрами, что выбраны на экране. Выгрузка доступна сотрудникам с правом выгрузки.</p>
+        <p class="pg-lead">В разделе «Объекты» можно выгрузить CSV по текущим фильтрам, уровню риска или вручную отмеченным объектам. Выгрузка доступна сотрудникам с соответствующим правом.</p>
         {% if perms.cases.export_cases %}<div class="actions"><a class="btn btn-ghost" href="{% url 'dashboard:case_export' %}">Выгрузить CSV</a></div>{% endif %}
       </div>
       <div class="pg-main">

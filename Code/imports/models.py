@@ -21,6 +21,7 @@ class ImportBatch(models.Model):
     real_cells = models.PositiveIntegerField("реальных ячеек", default=0)
     synthetic_cells = models.PositiveIntegerField("синтетических ячеек", default=0)
     sources_note = models.TextField("источники данных", blank=True)
+    upload_comment = models.TextField("комментарий к загрузке", blank=True)
     notes = models.TextField("примечания набора", blank=True)
 
     class Meta:

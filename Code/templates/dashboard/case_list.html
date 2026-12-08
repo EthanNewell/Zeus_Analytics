@@ -15,6 +15,11 @@
   <input type="file" name="file" accept=".xlsx,.xls,.csv" multiple hidden>
   <span role="status" class="table-upload-status"></span>
 </div>
+<div class="table-confirm" hidden>
+  <div class="table-selected" aria-live="polite"></div>
+  <textarea name="comment" maxlength="2000" aria-label="Дополнительная информация по документу" placeholder="дополнительная информация по документу"></textarea>
+  <button class="table-submit" type="submit">загрузить</button>
+</div>
 </form></dialog>{% endif %}
 <div class="obj-head">
   <nav class="switch" aria-label="Вид">
@@ -84,15 +89,43 @@
  const drop = document.getElementById('table-drop');
  const form = drop.closest('form'), input = form.elements.file;
  const status = drop.querySelector('[role=status]');
- function upload(files) {
-   if (!files.length) return;
-   if ([...files].some(f => !/\.(xlsx|xls|csv)$/i.test(f.name))) { status.textContent = 'Выберите XLSX, XLS или CSV.'; input.value = ''; return; }
-   status.textContent = 'Загрузка…'; form.requestSubmit();
+ const confirm = form.querySelector('.table-confirm');
+ const list = form.querySelector('.table-selected');
+ let files = [];
+ function render() {
+   const transfer = new DataTransfer();
+   files.forEach(file => transfer.items.add(file));
+   input.files = transfer.files;
+   list.replaceChildren();
+   files.forEach((file, index) => {
+     const row = document.createElement('div'); row.className = 'table-selected-row';
+     const icon = document.createElement('div'); icon.className = 'table-file-icon';
+     const format = document.createElement('b'); format.textContent = file.name.split('.').pop().toUpperCase();
+     icon.append(format, document.createElement('span'), document.createElement('span'));
+     const copy = document.createElement('div');
+     const name = document.createElement('strong'); name.textContent = file.name;
+     const size = document.createElement('small'); size.textContent = file.size.toLocaleString('ru-RU') + ' байт';
+     copy.append(name, size);
+     const remove = document.createElement('button'); remove.type = 'button'; remove.textContent = '×';
+     remove.setAttribute('aria-label', 'Удалить ' + file.name);
+     remove.addEventListener('click', () => { files.splice(index, 1); render(); });
+     row.append(icon, copy, remove); list.append(row);
+   });
+   confirm.hidden = !files.length;
  }
- input.addEventListener('change', () => upload(input.files));
+ function choose(selected) {
+   const incoming = [...selected];
+   if (incoming.some(f => !/\.(xlsx|xls|csv)$/i.test(f.name))) { status.textContent = 'Выберите XLSX, XLS или CSV.'; render(); return; }
+   status.textContent = '';
+   for (const file of incoming) if (!files.some(f => f.name === file.name && f.size === file.size && f.lastModified === file.lastModified)) files.push(file);
+   render();
+ }
+ input.addEventListener('change', () => choose(input.files));
  drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
  drop.addEventListener('dragleave', () => drop.classList.remove('over'));
- drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); input.files = e.dataTransfer.files; upload(input.files); });
+ drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); choose(e.dataTransfer.files); });
+ form.closest('dialog').addEventListener('close', () => { files = []; form.reset(); status.textContent = ''; render(); });
+ form.addEventListener('submit', e => { if (!files.length) { e.preventDefault(); return; } confirm.querySelector('button[type=submit]').disabled = true; });
 })();
 </script>{% endif %}<script id="registry-live-export">
 (() => {
