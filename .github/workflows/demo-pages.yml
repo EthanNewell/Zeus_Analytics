@@ -22,7 +22,6 @@ jobs:
     env:
       DB_ENGINE: sqlite
       DJANGO_SETTINGS_MODULE: config.settings.local
-      SQLITE_PATH: ${{ runner.temp }}/demo.sqlite3
     steps:
       - uses: actions/checkout@v6
         with:
@@ -41,6 +40,7 @@ jobs:
         env:
           PAGES_PREFIX: ${{ steps.pages.outputs.base_path || '/' }}
         run: |
+          export SQLITE_PATH="$RUNNER_TEMP/demo.sqlite3"
           python manage.py migrate --noinput
           python manage.py demo_users > /dev/null
           python manage.py load_tables demo_data --user head
