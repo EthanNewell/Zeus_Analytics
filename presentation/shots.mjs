@@ -9,7 +9,7 @@ import { dirname, resolve } from "node:path";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const { chromium } = await import(process.env.PLAYWRIGHT || "playwright");
-const base = process.env.BASE || "https://oskarasadullin.github.io/kod-prozrachnosti/";
+const base = process.env.BASE || "https://ethannewell.github.io/Zeus_Analytics/";
 // Адреса карточек: AKSAI — участок 61:02:0600010:2843, TAIL — 61:02:0120105:331 (id объекта в базе демо).
 const AKSAI = `cases/${process.env.AKSAI}/`;
 const TAIL = `cases/${process.env.TAIL}/`;
