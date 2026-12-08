@@ -11,7 +11,7 @@ from docx.shared import Pt, RGBColor
 HERE = Path(__file__).parent
 OUT = HERE / "Ссылка_и_инструкция_запуска.docx"
 REPO = "https://github.com/EthanNewell/Zeus_Analytics"
-DEMO = "https://oskarasadullin.github.io/kod-prozrachnosti/"
+DEMO = "https://ethannewell.github.io/Zeus_Analytics/"
 CI_RUN = "https://github.com/EthanNewell/Zeus_Analytics/actions/runs/44457017699"
 
 VERSIONS = [
