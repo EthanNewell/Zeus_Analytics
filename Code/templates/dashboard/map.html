@@ -63,8 +63,8 @@
   const css = getComputedStyle(root);
   const token = (name) => css.getPropertyValue(name).trim();
   // contour colours are the risk tokens of app.css
-  const tone = { high: token("--high"), medium: token("--medium"), low: token("--low") };
-  const neutral = token("--text");
+  const tone = { high: token("--high"), medium: token("--medium"), low: token("--low"), none: token("--low") };
+  const neutral = "#9299a3";
   const colour = (attention) => tone[attention] || neutral;
   const alpha = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${a})`; };
   const lonLat = (point) => ol.proj.fromLonLat([point[1], point[0]]);

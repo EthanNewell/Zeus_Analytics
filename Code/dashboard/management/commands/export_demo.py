@@ -111,7 +111,23 @@ FILTER_SCRIPT = """
     for (const field of form.elements) if (field.name && field.name !== "attention") state[field.name] = field.value;
     apply(true);
   });
-  if (Object.values(state).some(Boolean)) apply(false);
+  const exportLink = document.querySelector('[data-export]');
+  if (exportLink) {
+    const mode = document.createElement('select'); mode.className = 'input'; mode.setAttribute('aria-label', 'Объекты для выгрузки');
+    for (const [v,t] of [['all','Все по фильтру'],['high','Высокий риск'],['medium','Средний риск'],['low','Низкий риск'],['manual','Отмеченные объекты']]) mode.add(new Option(t,v));
+    exportLink.before(mode);
+    exportLink.addEventListener('click', event => {
+      event.preventDefault();
+      const rows = [...body.querySelectorAll('tr.row')].filter(row => mode.value === 'all' || (mode.value === 'manual' ? row.querySelector('[data-case-select]:checked') : row.querySelector('td[data-label="Риск"] .risk')?.classList.contains(mode.value)));
+      if (!rows.length) { alert('Нет объектов для выгрузки.'); return; }
+      const cell = value => { let text = value.trim(); if (/^[=+@-]/.test(text)) text = "'" + text; return '"' + text.replaceAll('"','""') + '"'; };
+      const lines = [['Объект','Индикаторы','Риск','Регион','Решение сотрудника'].map(cell).join(';')];
+      for (const row of rows) lines.push([...row.cells].slice(0,5).map(td => cell(td.innerText)).join(';'));
+      const url = URL.createObjectURL(new Blob(['\\uFEFF' + lines.join('\\r\\n')], {type:'text/csv;charset=utf-8'}));
+      const a = document.createElement('a'); a.href=url; a.download='zeus-selection.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(url),1000);
+    });
+    apply(false);
+  } else if (Object.values(state).some(Boolean)) apply(false);
 })();
 </script>
 """
@@ -338,6 +354,7 @@ class Command(BaseCommand):
             )
             html = ATTR_RE.sub(rewrite, html)
             html = POST_FORM_RE.sub("", html)
+            html = re.sub(r'<script id="registry-live-export">.*?</script>', "", html, flags=re.S)
             if url == "/accounts/login/":
                 html = html.replace("</body>", LOGIN_SCRIPT % prefix + "</body>", 1)
             html = html.replace("</head>", '<meta name="robots" content="noindex">\n</head>', 1)

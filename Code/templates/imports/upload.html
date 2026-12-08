@@ -9,7 +9,7 @@
 <div class="grid g-side pg-even">
   <div class="stack">
     <section class="card" aria-labelledby="up-h">
-      <div class="card-head"><div><h2 class="t-mono" id="up-h">Новая таблица</h2><div class="t-period">.xlsx или .csv, до 2 МиБ и 500 строк</div></div></div>
+      <div class="card-head"><div><h2 class="t-mono" id="up-h">Новая таблица</h2><div class="t-period">.xlsx, .xls или .csv, до 2 МиБ и 500 строк</div></div></div>
       {% if errors %}
       <div class="pg-errors" role="alert"><strong>Файл не загружен, данные не изменены</strong>
         <ul>{% for error in errors %}<li>{% if error.row %}Строка {{ error.row }}, {% endif %}{{ error.field }}: {{ error.message }}</li>{% endfor %}</ul>
@@ -17,7 +17,7 @@
       {% endif %}
       <form class="pg-form" method="post" enctype="multipart/form-data">{% csrf_token %}
         <label class="pg-drop">
-          <input id="file" type="file" name="file" accept=".xlsx,.csv" required>
+          <input id="file" type="file" name="file" accept=".xlsx,.xls,.csv" required>
           <span class="pg-drop-icon" aria-hidden="true"><svg class="icon"><use href="#i-upload"/></svg></span>
           <span class="pg-drop-text"><span class="t-compact">Выбрать файл</span><span class="t-label soft" id="file-name">Файл не выбран</span></span>
         </label>

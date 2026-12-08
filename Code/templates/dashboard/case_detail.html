@@ -43,28 +43,34 @@
     {% endif %}
     <div class="g-col">
       <div class="g-node" data-node="final" data-from="{% if graph.comments %}comment{% elif graph.branches %}branch{% else %}plate{% endif %}">
-        {% if graph.decided %}
+        {% if graph.last %}
         <span class="g-label">итог проверки</span>
         <div class="g-inner">
           <span class="risk {{ graph.last.tone }} t-value g-final">{{ graph.last.get_outcome_display }}</span>
           <span class="soft">{{ graph.last.created_at|date:"d.m.Y H:i" }}, {{ graph.last.author.get_full_name|default:graph.last.author.username }}</span>
           <a class="link" href="{% url 'dashboard:case_list' %}?review={{ graph.last.outcome }}">Объект во вкладке «{{ graph.last.get_outcome_display }}»</a>
         </div>
-        {% elif perms.cases.add_review %}
+        {% endif %}
+        {% if perms.cases.add_review %}
         <span class="g-label">решение сотрудника</span>
-        <form class="g-decide" method="post" action="{% url 'dashboard:review_create' case.id %}">{% csrf_token %}
+        {% if graph.last and not review_form.errors %}<button class="btn" type="button" onclick="this.style.display='none'; this.nextElementSibling.style.display='grid'">Изменить решение</button>{% endif %}
+        <form {% if graph.last and not review_form.errors %}style="display:none"{% endif %} class="g-decide" method="post" action="{% url 'dashboard:review_create' case.id %}">{% csrf_token %}
           <input type="hidden" name="view" value="graph">
-          <div class="g-inner">
-            <label class="g-ask" for="g-comment">Коррупционный риск подтверждён?</label>
-            <input class="input" id="g-comment" name="comment" required maxlength="4000" placeholder="Короткое обоснование">
-            {% if review_form.errors %}<span class="error">Укажите обоснование и выберите ответ.</span>{% endif %}
+          <div class="g-yesno" style="grid-template-columns:1fr">
+            <button class="g-btn" type="button" data-decision="confirmed">Подтверждено</button>
+            <button class="g-btn" type="button" data-decision="not_confirmed">Не подтверждено</button>
+            <button class="g-btn" type="button" data-decision="needs_information">Нужны сведения</button>
           </div>
-          <div class="g-yesno">
-            <button class="g-btn" type="submit" name="outcome" value="confirmed"><svg class="icon"><use href="#i-check"/></svg>да</button>
-            <button class="g-btn" type="submit" name="outcome" value="not_confirmed"><svg class="icon"><use href="#i-x"/></svg>нет</button>
+          <input type="hidden" name="outcome" value="{{ review_form.outcome.value|default_if_none:'' }}">
+          <div class="g-inner" data-comment-panel {% if not review_form.errors %}hidden style="display:none"{% endif %}>
+            <label class="g-ask" for="g-comment">Комментарий к решению (необязательно)</label>
+            <textarea class="input" id="g-comment" name="comment" maxlength="4000">{{ review_form.comment.value|default_if_none:'' }}</textarea>
+            {% if review_form.errors %}<span class="error">Проверьте выбранное решение и длину комментария.</span>{% endif %}
+            <button class="btn" type="submit">Сохранить решение</button>
           </div>
+          <script>document.currentScript.closest('form').querySelectorAll('[data-decision]').forEach(button => button.addEventListener('click', () => { const form = button.form; form.elements.outcome.value = button.dataset.decision; form.querySelectorAll('[data-decision]').forEach(b => b.setAttribute('aria-pressed', String(b === button))); form.querySelector('[data-comment-panel]').hidden = false; form.querySelector('[data-comment-panel]').style.display = 'grid'; form.elements.comment.focus(); }));</script>
         </form>
-        {% else %}
+        {% elif not graph.decided %}
         <span class="g-label">итог проверки</span>
         <div class="g-inner"><span class="soft">Решения ещё нет.</span></div>
         {% endif %}
@@ -169,13 +175,14 @@
     <section class="card" id="review" aria-labelledby="rev-h">
       <div class="card-head"><div><h2 class="t-mono" id="rev-h">Решение сотрудника</h2><div class="t-period">запись не меняет исходные факты и итог анализа</div></div></div>
       {% if perms.cases.add_review %}
-      <form class="obj-form" method="post" action="{% url 'dashboard:review_create' case.id %}">{% csrf_token %}
+      {% if graph.last and not review_form.errors %}<button class="btn" type="button" onclick="this.style.display='none'; this.nextElementSibling.style.display='grid'">Изменить решение</button>{% endif %}
+      <form {% if graph.last and not review_form.errors %}style="display:none"{% endif %} class="obj-form" method="post" action="{% url 'dashboard:review_create' case.id %}">{% csrf_token %}
         {% if review_form.non_field_errors %}<p class="error">{{ review_form.non_field_errors|join:" " }}</p>{% endif %}
         <div class="field"><span class="label" id="risk-q">Коррупционный риск</span><div class="obj-choices" role="radiogroup" aria-labelledby="risk-q">
           {% for radio in review_form.outcome %}<label class="obj-choice">{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>{% endfor %}
           </div></div>
         {% for e in review_form.outcome.errors %}<span class="error">{{ e }}</span>{% endfor %}
-        <div class="field"><label for="{{ review_form.comment.id_for_label }}">Обоснование и реквизиты документов</label>{{ review_form.comment }}{% for e in review_form.comment.errors %}<span class="error">{{ e }}</span>{% endfor %}</div>
+        <div class="field"><label for="{{ review_form.comment.id_for_label }}">Комментарий к решению (необязательно)</label>{{ review_form.comment }}{% for e in review_form.comment.errors %}<span class="error">{{ e }}</span>{% endfor %}</div>
         <button class="btn btn-wide" type="submit">Сохранить решение</button>
       </form>
       {% endif %}

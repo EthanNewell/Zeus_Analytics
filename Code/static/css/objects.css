@@ -134,3 +134,20 @@
 
 .registry-documents { margin-top: 20px; padding: 20px; overflow-wrap: anywhere; }
 .registry-documents li + li { margin-top: 8px; }
+
+/* Registry import dialog — Figma 171:1216. */
+.table-import::backdrop { background: rgba(16,17,18,.6); }
+.table-import form { padding: 24px; gap: 28px; }
+.table-import header { padding: 0; min-height: 28px; }
+.table-import header button { line-height: 28px; width: 28px; height: 28px; padding: 0; }
+.table-drop { border: 1px dashed rgba(34,43,51,.1); border-radius: 16px; padding: 24px; display: flex; flex-direction: column; align-items: center; gap: 24px; text-align: center; }
+.table-drop.over { background: #f3f8fd; }
+.table-file-icon { width: 76px; height: 90px; background: #edfee3; color: #40a81a; border-radius: 4px; padding: 8px; display: flex; flex-direction: column; gap: 6px; text-align: left; }
+.table-file-icon b { font-size: 20px; line-height: 24px; margin-bottom: 22px; }
+.table-file-icon span { height: 8px; border-radius: 4px; background: #40a81a; width: 100%; }
+.table-file-icon span:first-of-type { width: 38px; }
+.table-drop-copy { display: grid; gap: 12px; margin-top: 8px; }
+.table-drop-copy strong { font-size: 20px; line-height: 24px; font-weight: 500; }
+.table-drop-copy span { font-size: 16px; line-height: 20px; opacity: .5; }
+.table-pick { border: 0; border-radius: 999px; height: 48px; padding: 0 24px; background: rgba(22,118,214,.05); color: #1676d6; font: 18px/20px var(--mono); cursor: pointer; }
+.table-upload-status:empty { display: none; }

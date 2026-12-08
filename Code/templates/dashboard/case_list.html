@@ -3,6 +3,19 @@
 {% block head %}<link rel="stylesheet" href="{% static 'css/objects.css' %}">{% endblock %}
 {% block content %}
 <h1 class="sr-only">Объекты: реестр</h1>
+{% if perms.cases.import_cases %}
+<dialog class="doc-dialog table-import" id="table-import">
+<form method="post" enctype="multipart/form-data" action="{% url 'imports:upload' %}">{% csrf_token %}
+<input type="hidden" name="registry" value="1">
+<header><h2>Загрузить документ</h2><button type="button" onclick="this.closest('dialog').close()" aria-label="Закрыть">×</button></header>
+<div class="table-drop" id="table-drop">
+  <div class="table-file-icon" aria-hidden="true"><b>XLSX</b><span></span><span></span></div>
+  <div class="table-drop-copy"><strong>Перетащи файлы или выбери на компьютере</strong><span>Форматы: XLSX, XLS, CSV</span></div>
+  <button type="button" class="table-pick" onclick="this.form.elements.file.click()">выбрать файл</button>
+  <input type="file" name="file" accept=".xlsx,.xls,.csv" multiple hidden>
+  <span role="status" class="table-upload-status"></span>
+</div>
+</form></dialog>{% endif %}
 <div class="obj-head">
   <nav class="switch" aria-label="Вид">
     <a href="{% url 'dashboard:case_list' %}" aria-current="true"><svg class="icon"><use href="#i-list"/></svg>Список</a>
@@ -10,8 +23,9 @@
   </nav>
   <div class="obj-tools">
     <span class="obj-found" data-found>Найдено: {{ page_obj.paginator.count }}</span>
-    {% if perms.cases.add_evidence %}<button class="btn btn-ghost" type="button" data-upload-open><svg class="icon"><use href="#i-upload"/></svg>Загрузить документ</button>{% endif %}
-    {% if perms.cases.export_cases %}<a class="btn btn-ghost" href="{% url 'dashboard:case_export' %}?{{ query_string }}"><svg class="icon"><use href="#i-doc"/></svg>Выгрузить CSV</a>{% endif %}
+    {% if perms.cases.import_cases %}<button class="btn btn-ghost" type="button" onclick="document.getElementById('table-import').showModal()"><svg class="icon"><use href="#i-upload"/></svg>Загрузить документ</button>{% endif %}
+    {% if perms.cases.add_evidence and not perms.cases.import_cases %}<button class="btn btn-ghost" type="button" data-upload-open><svg class="icon"><use href="#i-upload"/></svg>Загрузить документ</button>{% endif %}
+    {% if perms.cases.export_cases %}<a class="btn btn-ghost" data-export href="{% url 'dashboard:case_export' %}?{{ query_string }}"><svg class="icon"><use href="#i-doc"/></svg>Выгрузить CSV</a>{% endif %}
   </div>
 </div>
 
@@ -44,7 +58,7 @@
       <thead><tr><th>Объект</th><th>Индикаторы</th><th>Риск</th><th>Регион</th><th>Решение сотрудника</th><th class="arrow"><span class="sr-only">Открыть</span></th></tr></thead>
       <tbody>{% for case in page_obj %}{% with review=reviews|get_item:case.pk %}
         <tr class="row">
-          <td class="obj-name"><a class="row-link" href="{% url 'dashboard:case_detail' case.id %}">{{ case.title }}</a><span class="sub">{{ case.cadastral_number|default:case.reference }}{% if case.object_kind %} · {{ case.object_kind }}{% endif %}</span></td>
+          <td class="obj-name">{% if perms.cases.export_cases %}<label style="position:relative;z-index:2"><input type="checkbox" data-case-select value="{{ case.pk }}" aria-label="Выбрать объект {{ case.reference }}"></label> {% endif %}<a class="row-link" href="{% url 'dashboard:case_detail' case.id %}">{{ case.title }}</a><span class="sub">{{ case.cadastral_number|default:case.reference }}{% if case.object_kind %} · {{ case.object_kind }}{% endif %}</span></td>
           <td data-label="Индикаторы"><div class="codes">{% for chip in chips|get_item:case.pk %}<span class="code{% if chip.risk %} {{ chip.risk }}{% endif %}" title="{{ chip.short }}{% if chip.risk %}: сработал{% endif %}">{{ chip.code }}</span>{% empty %}<span class="soft">—</span>{% endfor %}</div></td>
           <td data-label="Риск"><span class="risk {{ case.attention }}">{{ case.get_attention_display }}</span></td>
           <td data-label="Регион">{{ case.region|default:"—" }}</td>
@@ -64,3 +78,32 @@
 <ul>{% for doc in registry_documents %}<li><a href="{% url 'dashboard:evidence_download' doc.id %}">{{ doc.download_name }}</a>{% if doc.document_type %} · {{ doc.document_type }}{% endif %}{% if doc.source_reference %} · {{ doc.source_reference }}{% endif %}{% if doc.description %}<p>{{ doc.description }}</p>{% endif %}</li>{% endfor %}</ul></section>
 {% endif %}
 {% endblock %}
+
+{% block scripts %}{% if perms.cases.import_cases %}<script>
+(() => {
+ const drop = document.getElementById('table-drop');
+ const form = drop.closest('form'), input = form.elements.file;
+ const status = drop.querySelector('[role=status]');
+ function upload(files) {
+   if (!files.length) return;
+   if ([...files].some(f => !/\.(xlsx|xls|csv)$/i.test(f.name))) { status.textContent = 'Выберите XLSX, XLS или CSV.'; input.value = ''; return; }
+   status.textContent = 'Загрузка…'; form.requestSubmit();
+ }
+ input.addEventListener('change', () => upload(input.files));
+ drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+ drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+ drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); input.files = e.dataTransfer.files; upload(input.files); });
+})();
+</script>{% endif %}<script id="registry-live-export">
+(() => {
+ const link = document.querySelector('[data-export]'); if (!link) return;
+ const select = document.createElement('select'); select.className='input'; select.setAttribute('aria-label','Объекты для выгрузки');
+ for (const [v,t] of [['all','Все по фильтру'],['high','Высокий риск'],['medium','Средний риск'],['low','Низкий риск'],['manual','Отмеченные объекты']]) select.add(new Option(t,v));
+ link.before(select);
+ link.addEventListener('click', e => {
+   const url = new URL(link.href); url.searchParams.set('selection',select.value);
+   if(select.value==='manual') { const ids=[...document.querySelectorAll('[data-case-select]:checked')]; if(!ids.length){e.preventDefault();alert('Отметьте объекты на текущей странице.');return;} ids.forEach(x=>url.searchParams.append('ids',x.value)); }
+   e.preventDefault(); location.href=url.href;
+ });
+})();
+</script>{% endblock %}

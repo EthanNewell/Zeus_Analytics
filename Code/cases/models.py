@@ -170,7 +170,7 @@ class Review(models.Model):
     case = models.ForeignKey(Case, on_delete=models.PROTECT, related_name="reviews")
     author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     outcome = models.CharField("результат", max_length=32, choices=ReviewOutcome)
-    comment = models.TextField("обоснование", max_length=4000)
+    comment = models.TextField("обоснование", max_length=4000, blank=True)
     created_at = models.DateTimeField("дата проверки", auto_now_add=True)
 
     class Meta:

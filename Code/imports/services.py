@@ -56,7 +56,7 @@ def import_table(*, actor, uploaded_file):
     if not actor.is_active or not actor.has_perms(["cases.view_case", "cases.import_cases"]):
         raise PermissionDenied
     if uploaded_file is None:
-        return _failed("file", "no_file", "Выберите файл .xlsx или .csv.")
+        return _failed("file", "no_file", "Выберите файл .xlsx, .xls или .csv.")
     if uploaded_file.size > settings.MAX_IMPORT_BYTES:
         limit = settings.MAX_IMPORT_BYTES // 1024
         return _failed("file", "too_large", f"Файл больше допустимых {limit} КиБ.")
@@ -66,10 +66,12 @@ def import_table(*, actor, uploaded_file):
     try:
         if lowered.endswith((".xlsx", ".xlsm")):
             table, file_format = read_xlsx(content), "xlsx"
+        elif lowered.endswith(".xls"):
+            table, file_format = read_xls(content), "xls"
         elif lowered.endswith((".csv", ".txt")):
             table, file_format = read_csv(content), "csv"
         else:
-            return _failed("file", "format", "Поддерживаются файлы .xlsx и .csv.")
+            return _failed("file", "format", "Поддерживаются файлы .xlsx, .xls и .csv.")
     except UnreadableFile as error:
         return _failed("file", "unreadable", str(error))
     if table.errors:
@@ -123,6 +125,48 @@ def _xlsx_cell(cell, value_cell):
     else:
         origin = None  # default for the table
     return {"value": value_cell.value, "origin": origin, "cell": cell.coordinate}
+
+
+def read_xls(content):
+    import xlrd
+
+    try:
+        book = xlrd.open_workbook(file_contents=content, formatting_info=True)
+        for sheet in book.sheets():
+            grid = []
+            for row in range(sheet.nrows):
+                cells = []
+                for col in range(sheet.ncols):
+                    cell = sheet.cell(row, col)
+                    value = cell.value
+                    if cell.ctype == xlrd.XL_CELL_DATE:
+                        value = xlrd.xldate_as_datetime(value, book.datemode)
+                    elif cell.ctype in (xlrd.XL_CELL_EMPTY, xlrd.XL_CELL_BLANK, xlrd.XL_CELL_ERROR):
+                        value = None
+                    elif cell.ctype == xlrd.XL_CELL_BOOLEAN:
+                        value = bool(value)
+                    xf = book.xf_list[sheet.cell_xf_index(row, col)]
+                    bg = xf.background
+                    yellow = bg.fill_pattern == 1 and book.colour_map.get(
+                        bg.pattern_colour_index
+                    ) == (255, 255, 0)
+                    cells.append(
+                        {
+                            "value": value,
+                            "origin": Origin.AUTHOR_MARKED_REAL if yellow else None,
+                            "cell": f"{_column_letter(col + 1)}{row + 1}",
+                        }
+                    )
+                grid.append(cells)
+            table = _parse_grid(grid, sheet.name, default_origin=Origin.SYNTHETIC)
+            if table is not None:
+                table.notes.append(
+                    "XLS: используются сохранённые значения; формулы не распознаются."
+                )
+                return table
+    except Exception as error:
+        raise UnreadableFile("Не удалось прочитать книгу XLS.") from error
+    return ParsedTable(None, "", [], [], [ImportError(0, "file", "unknown_table", _unknown())])
 
 
 def read_csv(content):

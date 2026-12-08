@@ -774,6 +774,11 @@ def case_export(request):
         ]
     )
     objects = list(case_list(**_filters(request)))
+    if request.GET.get("selection") == "manual":
+        selected = set(request.GET.getlist("ids"))
+        objects = [case for case in objects if str(case.pk) in selected]
+    elif request.GET.get("selection") in ("high", "medium", "low"):
+        objects = [case for case in objects if case.attention == request.GET["selection"]]
     reviews = latest_reviews([case.pk for case in objects])
     outcomes = {}
     for outcome in RuleOutcome.objects.filter(
