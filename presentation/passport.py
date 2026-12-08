@@ -26,7 +26,7 @@ CARD = [
     "[полное наименование вуза]",
     "[ФИО капитана, роль, e-mail, телефон]",
     "Репозиторий: https://github.com/EthanNewell/Zeus_Analytics. "
-    "Демо для просмотра: https://oskarasadullin.github.io/kod-prozrachnosti/.",
+    "Демо для просмотра: https://ethannewell.github.io/Zeus_Analytics/.",
 ]
 
 TEXT = {
